@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar de Inovação: Goiás</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+        body {
+            background-color: #0f172a;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // --- ÍCONES SVG NATIVOS ---
+        const IconBase = ({ children, size = 24, className = "" }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const Target = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></IconBase>;
+        const Leaf = (props) => <IconBase {...props}><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></IconBase>;
+        const Cpu = (props) => <IconBase {...props}><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></IconBase>;
+        const Activity = (props) => <IconBase {...props}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></IconBase>;
+        const Truck = (props) => <IconBase {...props}><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></IconBase>;
+        const Info = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></IconBase>;
+        const ExternalLink = (props) => <IconBase {...props}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></IconBase>;
+        const Calendar = (props) => <IconBase {...props}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></IconBase>;
+        const Database = (props) => <IconBase {...props}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></IconBase>;
+        const XIcon = (props) => <IconBase {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></IconBase>;
+        const Lightbulb = (props) => <IconBase {...props}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2 1.5-3.5A6 6 0 0 0 6 8c0 1 .5 2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></IconBase>;
+        const BookOpen = (props) => <IconBase {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></IconBase>;
+        const MousePointerClick = (props) => <IconBase {...props}><path d="m9 9 5 12 1.8-5.2L21 14Z"/><path d="M7.2 2.2 8 5.1"/><path d="m5.1 8-2.9-.8"/><path d="M14 4.1 12 6"/><path d="m6 12-1.9 2"/></IconBase>;
+        const ScanEye = (props) => <IconBase {...props}><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1"/><path d="M5 12s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5Z"/></IconBase>;
+        const DollarSign = (props) => <IconBase {...props}><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></IconBase>;
+        const Wallet = (props) => <IconBase {...props}><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></IconBase>;
+        const TrendingUp = (props) => <IconBase {...props}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></IconBase>;
+
+        /**
+         * FUNÇÃO DE PARSE PARA VALORES FINANCEIROS
+         */
+        const parseInvestmentValue = (str) => {
+            if (!str) return 0;
+            const cleanStr = str.toLowerCase();
+            let multiplier = 1;
+            
+            if (cleanStr.includes('milhões') || cleanStr.includes('mi')) {
+                multiplier = 1000000;
+            }
+
+            let numStr = cleanStr.replace(/[^0-9\.,]/g, '');
+
+            if (cleanStr.includes('milhões')) {
+                 return parseFloat(numStr) * multiplier;
+            } else {
+                 return parseFloat(numStr.replace(/\./g, ''));
+            }
+        };
+
+        const formatCurrency = (value) => {
+            if (value >= 1000000) {
+                return `R$ ${(value / 1000000).toFixed(1).replace('.', ',')} Mi`;
+            } else if (value >= 1000) {
+                return `R$ ${(value / 1000).toFixed(0)} Mil`;
+            }
+            return `R$ ${value}`;
+        };
+
+        const projects = [
+          {
+            id: 'ag-1',
+            name: 'Bioinsumos de Cerrado',
+            organization: 'Embrapii IF Goiano',
+            axis: 'Agritech & Bioeconomia',
+            maturity: 'Validação',
+            description: 'Desenvolvimento de tecnologias para fermentação de microrganismos nativos do Cerrado para controle biológico de pragas.',
+            source: 'Embrapii / IF Goiano Rio Verde',
+            funding: 'Embrapii + Iniciativa Privada',
+            investmentVolume: '~R$ 850.000',
+            investmentType: 'Matchfunding (Não Reembolsável)',
+            date: '2023-2025',
+            impact: 'Sustentabilidade no agronegócio',
+            strategicInsight: 'A transição de químicos para biológicos é a maior tendência global do Agro. Goiás, ao explorar a biodiversidade do Cerrado, cria uma barreira de entrada competitiva contra tecnologias importadas.'
+          },
+          {
+            id: 'ag-2',
+            name: 'Monitoramento Safra 4.0',
+            organization: 'Startups Hub Goiás',
+            axis: 'Agritech & Bioeconomia',
+            maturity: 'Mercado',
+            description: 'Plataformas integradas de IoT e satélite para previsão climática de ultra-precisão no sudoeste goiano.',
+            source: 'Hub Goiás / Centelha Finep',
+            funding: 'Finep / FAPEG',
+            investmentVolume: 'R$ 80.000 (Seed)',
+            investmentType: 'Subvenção Econômica (Grant)',
+            date: '2024',
+            impact: 'Aumento de produtividade da soja',
+            strategicInsight: 'A dependência climática é o maior risco do PIB goiano. Tecnologias de mitigação de risco climático via dados já não são diferenciais, são requisitos de sobrevivência financeira para o produtor.'
+          },
+          {
+            id: 'ag-3',
+            name: 'Genômica Bovina Avançada',
+            organization: 'UFG / Escola de Veterinária',
+            axis: 'Agritech & Bioeconomia',
+            maturity: 'Pesquisa',
+            description: 'Edição gênica para resistência ao calor em gado de corte, visando adaptação às mudanças climáticas.',
+            source: 'FAPEG / CNPq',
+            funding: 'FAPEG Edital Universal',
+            investmentVolume: '~R$ 150.000',
+            investmentType: 'Auxílio à Pesquisa (Fomento)',
+            date: '2024-2026',
+            impact: 'Resiliência climática',
+            strategicInsight: 'Projeto de longo prazo (Moonshot). Se validado, garante a hegemonia da pecuária goiana mesmo em cenários de aquecimento global severo previsto para 2030-2040.'
+          },
+          {
+            id: 'ia-1',
+            name: 'CEIA - Centro de Excelência em IA',
+            organization: 'UFG + Governo de Goiás',
+            axis: 'IA & GovTech',
+            maturity: 'Mercado',
+            description: 'Maior centro de IA do Brasil focado em soluções aplicadas para logística, saúde e atendimento ao cidadão.',
+            source: 'FAPEG / MCTI',
+            funding: 'R$ 20M+ (MCTI/FAPEG/Privado)',
+            investmentVolume: 'R$ 20 Milhões+',
+            investmentType: 'Investimento Misto (PPI/Público)',
+            date: 'Contínuo',
+            impact: 'Referência Latam em IA',
+            strategicInsight: 'O CEIA é o ativo mais valioso de "Soft Power" tecnológico de Goiás atualmente. A estratégia de formar talentos dentro de projetos reais evita a fuga de cérebros para o eixo Sul-Sudeste.'
+          },
+          {
+            id: 'ia-2',
+            name: 'Cidades Inteligentes Goiás',
+            organization: 'Secretaria de Inovação (SECTI)',
+            axis: 'IA & GovTech',
+            maturity: 'Validação',
+            description: 'Reconhecimento facial e videomonitoramento integrado para segurança pública em Goiânia e Aparecida.',
+            source: 'Governo de Goiás',
+            funding: 'Tesouro Estadual / BNDES',
+            investmentVolume: '~R$ 8.5 Milhões',
+            investmentType: 'Financiamento (Reembolsável)',
+            date: '2023-2025',
+            impact: 'Segurança Pública',
+            strategicInsight: 'A integração de bancos de dados estaduais com IA reduz drasticamente o tempo de resposta policial. O desafio agora é a governança de dados e a privacidade (LGPD) para evitar judicialização.'
+          },
+          {
+            id: 'ind-1',
+            name: 'Manufatura Aditiva Automotiva',
+            organization: 'Senai Ítalo Bologna',
+            axis: 'Indústria 4.0 & Logística',
+            maturity: 'Mercado',
+            description: 'Uso de impressão 3D de metais para reposição de peças na indústria automotiva e máquinas agrícolas.',
+            source: 'Senai Inovação',
+            funding: 'Senai / CNI',
+            investmentVolume: '~R$ 600.000',
+            investmentType: 'Co-investimento (Senai/Empresa)',
+            date: '2024',
+            impact: 'Redução de downtime industrial',
+            strategicInsight: 'Vital para o DAIA: permite a descentralização da cadeia de suprimentos. Fabricar a peça em Anápolis em vez de importar da Alemanha reduz o estoque parado de milhões para zero.'
+          },
+          {
+            id: 'ind-2',
+            name: 'Logística Multimodal Digital',
+            organization: 'Porto Seco Centro-Oeste',
+            axis: 'Indústria 4.0 & Logística',
+            maturity: 'Validação',
+            description: 'Digital Twin da operação logística para otimização do fluxo de cargas no porto seco de Anápolis.',
+            source: 'Inovação Privada',
+            funding: 'Capital Próprio / BNDES Finame',
+            investmentVolume: '~R$ 3.2 Milhões',
+            investmentType: 'Crédito Inovação (Finame)',
+            date: '2024-2025',
+            impact: 'Eficiência na exportação',
+            strategicInsight: 'Goiás é um estado "sem mar". A eficiência digital dos portos secos é o único fator que compensa o Custo Brasil logístico para exportadores do Centro-Oeste.'
+          },
+          {
+            id: 'sau-1',
+            name: 'Nanotecnologia Farmacêutica',
+            organization: 'DAIA (Indústrias Farmoquímicas)',
+            axis: 'Saúde & Biotecnologia',
+            maturity: 'Pesquisa',
+            description: 'Novos sistemas de "drug delivery" utilizando nanocápsulas para medicamentos genéricos de alta complexidade.',
+            source: 'Finep / Indústria',
+            funding: 'Finep Subvenção Econômica',
+            investmentVolume: 'R$ 4 Milhões',
+            investmentType: 'Subvenção Finep (Não Reembolsável)',
+            date: '2023-2026',
+            impact: 'Competitividade do Polo Farmoquímico',
+            strategicInsight: 'Move o polo farmoquímico de Goiás da "cópia" (genérico simples) para a "inovação incremental" (supergenéricos), aumentando a margem de lucro e patentes da indústria local.'
+          },
+          {
+            id: 'sau-2',
+            name: 'Telemedicina Rural',
+            organization: 'UFG / Hospitais Estaduais',
+            axis: 'Saúde & Biotecnologia',
+            maturity: 'Mercado',
+            description: 'Expansão do sistema de telelaudos e teleconsultas para municípios remotos do norte goiano.',
+            source: 'SES-GO',
+            funding: 'Ministério da Saúde / Estado',
+            investmentVolume: 'R$ 1.2 Milhões/ano',
+            investmentType: 'Orçamento Público (Tesouro)',
+            date: '2024',
+            impact: 'Acesso à saúde',
+            strategicInsight: 'Solução de baixo custo e alto impacto social. Resolve o vazio assistencial de especialistas no interior sem a necessidade de construir grandes hospitais físicos em cada cidade.'
+          }
+        ];
+
+        const axisConfig = {
+          'Agritech & Bioeconomia': { color: '#84cc16', icon: Leaf, angleStart: 0, angleEnd: 90 },
+          'IA & GovTech': { color: '#06b6d4', icon: Cpu, angleStart: 90, angleEnd: 180 },
+          'Indústria 4.0 & Logística': { color: '#f59e0b', icon: Truck, angleStart: 180, angleEnd: 270 },
+          'Saúde & Biotecnologia': { color: '#ec4899', icon: Activity, angleStart: 270, angleEnd: 360 },
+        };
+
+        const maturityLevels = {
+          'Pesquisa': { radius: 0.3, label: 'Pesquisa (Emergente)' },
+          'Validação': { radius: 0.6, label: 'Validação (Piloto)' },
+          'Mercado': { radius: 0.9, label: 'Mercado (Escala)' },
+        };
+
+        const InfoRow = ({ icon: Icon, label, value, highlight = false, subValue = null }) => (
+          <div className="flex items-start gap-3">
+            <div className={`mt-0.5 p-1 rounded-md ${highlight ? 'bg-green-500/10' : 'bg-slate-700/50'}`}>
+                <Icon size={16} className={`${highlight ? 'text-green-400' : 'text-slate-400'}`} />
+            </div>
+            <div className="flex-1">
+              <span className="block text-xs font-semibold text-slate-500 uppercase tracking-wide">{label}</span>
+              <span className={`block font-medium ${highlight ? 'text-green-300' : 'text-slate-200'}`}>{value}</span>
+              {subValue && <span className="block text-xs text-slate-500 mt-0.5">{subValue}</span>}
+            </div>
+          </div>
+        );
+
+        const RadarVisualization = ({ projects, onSelect, selectedId, hoveredId, setHoveredId, selectedAxis }) => {
+          const size = 600;
+          const center = size / 2;
+          const radius = (size / 2) - 40; 
+
+          const getCoordinates = (angleDegrees, distFactor) => {
+            const angleRad = (angleDegrees - 90) * (Math.PI / 180);
+            const x = center + radius * distFactor * Math.cos(angleRad);
+            const y = center + radius * distFactor * Math.sin(angleRad);
+            return { x, y };
+          };
+
+          return (
+            <div className="w-full max-w-[600px] aspect-square relative group">
+              <svg viewBox={`0 0 ${size} ${size}`} className="w-full h-full drop-shadow-2xl">
+                <defs>
+                  <radialGradient id="radar-glow" cx="0.5" cy="0.5" r="0.5">
+                    <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.1" />
+                    <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+
+                <circle cx={center} cy={center} r={radius} fill="url(#radar-glow)" />
+
+                {Object.entries(maturityLevels).map(([key, config]) => (
+                  <g key={key}>
+                    <circle 
+                      cx={center} 
+                      cy={center} 
+                      r={radius * config.radius} 
+                      fill="none" 
+                      stroke="#334155" 
+                      strokeWidth="1" 
+                      strokeDasharray="4 4"
+                    />
+                    <text 
+                      x={center} 
+                      y={center - (radius * config.radius) + 12} 
+                      textAnchor="middle" 
+                      className="fill-slate-600 text-[10px] uppercase font-bold tracking-widest pointer-events-none select-none"
+                    >
+                      {key}
+                    </text>
+                  </g>
+                ))}
+
+                {[0, 90, 180, 270].map((angle) => {
+                  const { x, y } = getCoordinates(angle, 1);
+                  return (
+                    <line 
+                      key={angle} 
+                      x1={center} 
+                      y1={center} 
+                      x2={x} 
+                      y2={y} 
+                      stroke="#334155" 
+                      strokeWidth="2" 
+                    />
+                  );
+                })}
+
+                {Object.entries(axisConfig).map(([key, config]) => {
+                  const midAngle = (config.angleStart + config.angleEnd) / 2;
+                  const labelPos = getCoordinates(midAngle, 1.15);
+                  const isDimmed = selectedAxis && selectedAxis !== key;
+
+                  return (
+                    <g key={key} style={{ opacity: isDimmed ? 0.3 : 1, transition: 'opacity 0.5s' }}>
+                      <text
+                        x={labelPos.x}
+                        y={labelPos.y}
+                        textAnchor="middle"
+                        dominantBaseline="middle"
+                        fill={config.color}
+                        className="text-[12px] font-bold uppercase tracking-wide pointer-events-none"
+                        style={{ textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}
+                      >
+                        {key.split(' & ').map((line, i) => (
+                          <tspan x={labelPos.x} dy={i === 0 ? 0 : 14} key={i}>{line}</tspan>
+                        ))}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {projects.map((project, index) => {
+                  const sectorSpan = 90;
+                  const sectorStart = axisConfig[project.axis].angleStart;
+                  const angleOffset = (project.name.length * 17) % (sectorSpan - 20) + 10; 
+                  const angle = sectorStart + angleOffset;
+
+                  const distBase = maturityLevels[project.maturity].radius;
+                  const distJitter = ((project.description.length % 10) - 5) / 100;
+                  const distance = distBase - 0.1 + distJitter;
+
+                  const pos = getCoordinates(angle, distance);
+                  const isSelected = selectedId === project.id;
+                  const isHovered = hoveredId === project.id;
+                  const isFilteredOut = selectedAxis && project.axis !== selectedAxis;
+
+                  return (
+                    <g 
+                      key={project.id} 
+                      className="cursor-pointer transition-all duration-300"
+                      onClick={() => !isFilteredOut && onSelect(project)}
+                      onMouseEnter={() => !isFilteredOut && setHoveredId(project.id)}
+                      onMouseLeave={() => !isFilteredOut && setHoveredId(null)}
+                      style={{ opacity: isFilteredOut ? 0.1 : 1 }}
+                    >
+                      {isSelected && (
+                        <circle cx={pos.x} cy={pos.y} r="12" fill="none" stroke="white" strokeWidth="2" className="animate-ping opacity-75" />
+                      )}
+                      
+                      <circle 
+                        cx={pos.x} 
+                        cy={pos.y} 
+                        r={isSelected || isHovered ? 8 : 5} 
+                        fill={axisConfig[project.axis].color} 
+                        stroke="white"
+                        strokeWidth={isSelected ? 2 : 1}
+                        className="transition-all duration-300 ease-out"
+                        style={{ filter: `drop-shadow(0 0 8px ${axisConfig[project.axis].color})` }}
+                      />
+
+                      {(isHovered || isSelected) && (
+                        <g className="pointer-events-none">
+                          <rect 
+                            x={pos.x + 10} 
+                            y={pos.y - 20} 
+                            width={project.name.length * 7 + 20} 
+                            height="24" 
+                            fill="#0f172a" 
+                            stroke={axisConfig[project.axis].color}
+                            rx="4"
+                          />
+                          <text 
+                            x={pos.x + 20} 
+                            y={pos.y - 4} 
+                            fill="white" 
+                            className="text-[10px] font-medium"
+                          >
+                            {project.name}
+                          </text>
+                        </g>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          );
+        };
+
+        const App = () => {
+          const [selectedProject, setSelectedProject] = useState(null);
+          const [hoveredProject, setHoveredProject] = useState(null);
+          const [selectedAxis, setSelectedAxis] = useState(null);
+
+          const stats = useMemo(() => {
+            const activeProjects = selectedAxis 
+                ? projects.filter(p => p.axis === selectedAxis)
+                : projects;
+
+            const totalCount = activeProjects.length;
+            
+            const totalInvestment = activeProjects.reduce((acc, curr) => {
+                return acc + parseInvestmentValue(curr.investmentVolume);
+            }, 0);
+
+            const byAxis = projects.reduce((acc, p) => {
+              acc[p.axis] = (acc[p.axis] || 0) + 1;
+              return acc;
+            }, {});
+
+            return { totalCount, totalInvestment, byAxis };
+          }, [selectedAxis]);
+
+          const cardData = useMemo(() => {
+            if (selectedProject) {
+                return {
+                    count: 1,
+                    countLabel: 'Projeto Selecionado',
+                    investment: parseInvestmentValue(selectedProject.investmentVolume),
+                    investmentLabel: 'Investimento Individual',
+                    isActive: true
+                };
+            }
+            return {
+                count: stats.totalCount,
+                countLabel: selectedAxis ? 'Projetos (Filtrado)' : 'Projetos Ativos',
+                investment: stats.totalInvestment,
+                investmentLabel: 'Investimento Estimado',
+                isActive: !!selectedAxis
+            };
+          }, [selectedProject, selectedAxis, stats]);
+
+          const toggleAxis = (axis) => {
+            if (selectedAxis === axis) {
+                setSelectedAxis(null);
+                setSelectedProject(null);
+            } else {
+                setSelectedAxis(axis);
+                setSelectedProject(null);
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-slate-900 text-slate-100 font-sans selection:bg-cyan-500 selection:text-white p-4 md:p-8">
+              <header className="mb-8 border-b border-slate-700 pb-6">
+                
+                <div className="flex justify-end mb-2">
+                  <img 
+                    src="https://i.postimg.cc/QdxSFw8z/det.png" 
+                    alt="Logo DET" 
+                    className="h-16 object-contain drop-shadow-lg"
+                  />
+                </div>
+
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
+                  <div>
+                    <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-600 bg-clip-text text-transparent">
+                      Radar de Inovação: Goiás
+                    </h1>
+                    
+                    <div className="mt-6 bg-slate-800/80 p-5 rounded-xl border border-slate-700 shadow-lg max-w-4xl backdrop-blur-sm">
+                      <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr] gap-6">
+                        
+                        <div className="space-y-3">
+                          <h2 className="text-sm font-bold text-cyan-400 uppercase tracking-wide flex items-center gap-2">
+                            <Target size={16} /> Escopo e Objetivo Estratégico
+                          </h2>
+                          <p className="text-slate-300 text-sm leading-relaxed text-justify">
+                            Este infográfico dinâmico mapeia o ecossistema de inovação ativo em <strong>Goiás (2024-2025)</strong>. 
+                            O intuito é oferecer uma ferramenta de <strong>inteligência de mercado</strong>, permitindo a visualização espacial da maturidade tecnológica (TRL) 
+                            e dos vetores de crescimento econômico do estado.
+                          </p>
+                        </div>
+
+                        <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700/50 space-y-4">
+                          <div>
+                            <h3 className="text-xs font-bold text-slate-400 uppercase mb-1 flex items-center gap-1">
+                              <Database size={12} /> Fontes de Dados
+                            </h3>
+                            <p className="text-xs text-slate-500 leading-snug">
+                              Embrapii, Finep, BNDES, FAPEG e Hub Goiás.
+                            </p>
+                          </div>
+                          
+                          <div className="border-t border-slate-700/50 pt-3">
+                             <h3 className="text-xs font-bold text-slate-400 uppercase mb-2 flex items-center gap-1">
+                              <BookOpen size={12} /> Guia de Interatividade
+                            </h3>
+                            
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-2 text-xs text-slate-400">
+                                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-600"></span> Centro: P&D</span>
+                                    <span className="text-slate-600">→</span>
+                                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-500"></span> Borda: Mercado</span>
+                                </div>
+                                
+                                <div className="flex items-center gap-3 text-xs text-cyan-300 bg-cyan-950/30 p-2 rounded border border-cyan-900/50 font-medium">
+                                    <div className="flex items-center gap-1.5">
+                                        <ScanEye size={14} />
+                                        <span>Passe o Mouse</span>
+                                    </div>
+                                    <div className="w-px h-3 bg-cyan-800"></div>
+                                    <div className="flex items-center gap-1.5">
+                                        <MousePointerClick size={14} />
+                                        <span>Clique no Ponto</span>
+                                    </div>
+                                </div>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 md:mt-0 flex flex-col gap-2 self-start md:self-center min-w-[180px]">
+                    
+                    <div className={`p-3 rounded-lg border transition-all duration-500 ${cardData.isActive ? 'bg-cyan-950/40 border-cyan-500/50' : 'bg-slate-800 border-slate-700'}`}>
+                      <div className="text-2xl font-bold text-cyan-400 text-center">
+                        {cardData.count}
+                      </div>
+                      <div className="text-xs text-slate-400 uppercase tracking-wider text-center">
+                        {cardData.countLabel}
+                      </div>
+                    </div>
+
+                    <div className={`p-3 rounded-lg border transition-all duration-500 ${cardData.isActive ? 'bg-green-950/40 border-green-500/50' : 'bg-slate-800 border-slate-700'}`}>
+                      <div className="text-lg font-bold text-green-400 text-center flex items-center justify-center gap-1">
+                        {formatCurrency(cardData.investment)}
+                      </div>
+                      <div className="text-xs text-slate-400 uppercase tracking-wider text-center">
+                        {cardData.investmentLabel}
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </header>
+
+              <main className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
+                <section className="lg:col-span-7 xl:col-span-8 flex flex-col items-center justify-center bg-slate-800/50 rounded-2xl p-6 border border-slate-700 shadow-2xl relative overflow-hidden min-h-[500px]">
+                  
+                  <div className="absolute top-4 left-4 z-10">
+                    <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-widest flex items-center gap-2">
+                      <Target size={16} /> Mapa de Oportunidades
+                    </h3>
+                  </div>
+
+                  <div className="absolute top-4 right-4 z-10 pointer-events-none">
+                    <span className="flex items-center gap-1.5 bg-cyan-500/10 text-cyan-400 text-[10px] font-bold px-2 py-1 rounded-full border border-cyan-500/30 animate-pulse">
+                        <MousePointerClick size={10} />
+                        MAPA INTERATIVO
+                    </span>
+                  </div>
+
+                  <RadarVisualization 
+                    projects={projects} 
+                    onSelect={setSelectedProject} 
+                    selectedId={selectedProject?.id}
+                    hoveredId={hoveredProject}
+                    setHoveredId={setHoveredProject}
+                    selectedAxis={selectedAxis}
+                  />
+
+                  <div className="flex flex-wrap gap-4 mt-6 justify-center w-full">
+                    {Object.entries(axisConfig).map(([key, config]) => {
+                      const Icon = config.icon;
+                      const isActive = selectedAxis === key;
+                      const isInactive = selectedAxis && !isActive;
+
+                      return (
+                        <div key={key} style={{ opacity: isInactive ? 0.3 : 1 }} className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/80 px-3 py-1.5 rounded-full border border-slate-700 transition-opacity">
+                          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: config.color }} />
+                          <Icon size={12} />
+                          {key}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <aside className="lg:col-span-5 xl:col-span-4 flex flex-col gap-6">
+                  <div className={`transition-all duration-300 w-full ${selectedProject ? 'opacity-100 translate-y-0' : 'opacity-100 translate-y-0'}`}>
+                    {selectedProject ? (
+                      <div className="bg-slate-800 border-l-4 rounded-r-xl p-6 shadow-lg relative animate-in fade-in slide-in-from-right-4" style={{ borderLeftColor: axisConfig[selectedProject.axis].color }}>
+                        <button 
+                          onClick={() => setSelectedProject(null)}
+                          className="absolute top-2 right-2 p-1 hover:bg-slate-700 rounded-full text-slate-400 transition-colors"
+                        >
+                          <XIcon size={20} />
+                        </button>
+
+                        <div className="flex items-center gap-2 mb-3 text-cyan-400 text-xs font-bold uppercase tracking-widest">
+                          {selectedProject.maturity}
+                        </div>
+                        
+                        <h2 className="text-2xl font-bold text-white mb-1">{selectedProject.name}</h2>
+                        <h3 className="text-lg text-slate-400 font-medium mb-4">{selectedProject.organization}</h3>
+                        
+                        <div className="space-y-4 text-sm text-slate-300">
+                          <p className="leading-relaxed text-slate-300 border-b border-slate-700 pb-4">
+                            {selectedProject.description}
+                          </p>
+                          
+                          <div className="grid grid-cols-2 gap-3 pb-2">
+                             <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">
+                                <div className="flex items-center gap-2 text-green-400 mb-1">
+                                    <DollarSign size={14} />
+                                    <span className="text-[10px] font-bold uppercase tracking-wider">Volume</span>
+                                </div>
+                                <span className="text-sm font-bold text-white block">{selectedProject.investmentVolume}</span>
+                             </div>
+                             <div className="bg-slate-900/50 p-3 rounded-lg border border-slate-700/50">
+                                <div className="flex items-center gap-2 text-blue-400 mb-1">
+                                    <Wallet size={14} />
+                                    <span className="text-[10px] font-bold uppercase tracking-wider">Modalidade</span>
+                                </div>
+                                <span className="text-xs font-medium text-slate-300 block leading-tight">{selectedProject.investmentType}</span>
+                             </div>
+                          </div>
+
+                          <div className="bg-amber-400/10 border border-amber-500/30 p-4 rounded-lg my-4">
+                            <h4 className="text-amber-400 font-bold text-xs uppercase flex items-center gap-2 mb-2">
+                              <Lightbulb size={14} /> Insight do Especialista
+                            </h4>
+                            <p className="text-amber-100/90 text-sm italic leading-relaxed">
+                              "{selectedProject.strategicInsight}"
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3 border-t border-slate-700 pt-4">
+                            <InfoRow icon={Database} label="Fonte de Referência" value={selectedProject.source} />
+                            <InfoRow icon={Info} label="Fomento" value={selectedProject.funding} />
+                            <InfoRow icon={Calendar} label="Vigência" value={selectedProject.date} />
+                            <InfoRow icon={ExternalLink} label="Impacto Esperado" value={selectedProject.impact} highlight />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-full min-h-[400px] flex flex-col items-center justify-center text-slate-500 p-8 border-2 border-dashed border-slate-700 rounded-xl bg-slate-800/30 group">
+                        <div className="bg-slate-800 p-4 rounded-full mb-4 group-hover:scale-110 transition-transform duration-300">
+                            <MousePointerClick size={32} className="text-cyan-500 opacity-80" />
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-300 mb-2">Explore o Ecossistema</h3>
+                        <p className="text-center font-medium text-sm text-slate-400 max-w-xs">
+                            Interaja com o radar ao lado.<br/><br/>
+                            <span className="text-cyan-400 font-bold">NOVO:</span> Clique nas barras de categoria abaixo para filtrar e somar os investimentos.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {selectedProject === null && (
+                     <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 animate-in fade-in slide-in-from-bottom-4">
+                        <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider mb-4 flex items-center gap-2">
+                           <TrendingUp size={16} /> Projetos por Categoria
+                        </h3>
+                        <p className="text-[10px] text-slate-500 mb-4">Clique nas barras para filtrar o valor total</p>
+                        
+                        <div className="space-y-3">
+                        {Object.entries(stats.byAxis).map(([axis, count]) => {
+                            const isSelected = selectedAxis === axis;
+                            const isDimmed = selectedAxis && !isSelected;
+
+                            return (
+                                <div 
+                                    key={axis} 
+                                    onClick={() => toggleAxis(axis)}
+                                    className={`cursor-pointer transition-all duration-300 ${isDimmed ? 'opacity-40 grayscale' : 'opacity-100'}`}
+                                >
+                                <div className="flex justify-between text-xs mb-1">
+                                    <span className={`${isSelected ? 'text-cyan-400 font-bold' : 'text-slate-400'}`}>{axis}</span>
+                                    <span className="text-slate-200">{count} projetos</span>
+                                </div>
+                                <div className={`h-2 w-full rounded-full overflow-hidden ${isSelected ? 'bg-slate-700 ring-2 ring-cyan-500/50' : 'bg-slate-900'}`}>
+                                    <div 
+                                    className="h-full rounded-full transition-all duration-1000 ease-out"
+                                    style={{ 
+                                        width: `${(count / 10) * 100}%`, 
+                                        backgroundColor: axisConfig[axis].color 
+                                    }}
+                                    />
+                                </div>
+                                </div>
+                            );
+                        })}
+                        </div>
+                    </div>
+                  )}
+
+                </aside>
+              </main>
+
+              <footer className="mt-12 pt-6 pb-8 border-t border-slate-800 text-center text-slate-500 text-xs">
+                <p className="font-semibold mb-2 text-slate-400">Fontes de Dados Consultadas:</p>
+                <div className="flex flex-wrap justify-center gap-4 mb-4">
+                  <span className="bg-slate-800 px-3 py-1 rounded border border-slate-700">Embrapii</span>
+                  <span className="bg-slate-800 px-3 py-1 rounded border border-slate-700">FAPEG (Goiás)</span>
+                  <span className="bg-slate-800 px-3 py-1 rounded border border-slate-700">Finep</span>
+                  <span className="bg-slate-800 px-3 py-1 rounded border border-slate-700">BNDES</span>
+                  <span className="bg-slate-800 px-3 py-1 rounded border border-slate-700">Hub Goiás</span>
+                </div>
+                <p>
+                  Metodologia: Mapeamento baseado em portfólios públicos de inovação aberta e editais vigentes em 2024/2025.
+                </p>
+                <p className="mt-1">© 2025 Innovation Intelligence • Foco Regional: Goiás, BR</p>
+                
+                <p className="mt-6 pt-4 border-t border-slate-800/50 text-slate-600 font-medium">
+                  Elaborado por: Antonio Balduino Neto - Especialista em Foresight Estratégico e Design de Futuros
+                </p>
+              </footer>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
